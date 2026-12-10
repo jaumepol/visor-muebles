@@ -2,90 +2,215 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Casa Nogal · Visor 3D</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Casa Nogal · Showroom 3D</title>
+  <meta name="description" content="Gira, cambia acabados y coloca los muebles en tu casa antes de comprar.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B1A18'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='16' font-weight='700' fill='%23C9A27E' text-anchor='middle'%3ECN%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1B1A18">
 
   <!-- Tipografías -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <!-- model-viewer: la librería de Google que muestra modelos 3D y realidad aumentada -->
-  <script type="module" src="https://unpkg.com/@google/model-viewer@4/dist/model-viewer.min.js"></script>
+  <!-- model-viewer (Google): dibuja el 3D y hace la realidad aumentada. Copia local: funciona sin internet -->
+  <script type="module" src="lib/model-viewer.min.js"></script>
+  <!-- Generador de códigos QR (para abrir la página en el móvil) -->
+  <script src="lib/qrcode.js"></script>
 
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="top">
-    <a class="brand" href="#">Casa Nogal</a>
-    <p class="top-note">Gira, acerca y prueba los acabados antes de comprar</p>
+  <!-- ============ CABECERA ============ -->
+  <header class="cabecera">
+    <a class="logo" href="./">Casa <em>Nogal</em></a>
+    <span class="cabecera-etiqueta" data-t="showroom">Showroom 3D</span>
+    <div class="cabecera-derecha">
+      <div class="idiomas" role="group" aria-label="Idioma">
+        <button data-idioma="es" aria-pressed="true">ES</button>
+        <button data-idioma="en" aria-pressed="false">EN</button>
+        <button data-idioma="de" aria-pressed="false">DE</button>
+      </div>
+      <button class="btn-oro" data-abrir="cita" data-t="pedirCita">Pedir cita</button>
+    </div>
   </header>
 
-  <main class="showroom">
-    <!-- ESCENARIO 3D -->
-    <section class="stage" aria-label="Vista 3D del mueble">
+  <main class="sala">
+    <!-- ============ ESCENARIO 3D ============ -->
+    <section class="escenario" id="escenario" data-ambiente="dia" aria-label="Vista 3D">
       <model-viewer
         id="visor"
         camera-controls
-        camera-orbit="-20deg 72deg 118%"
         touch-action="pan-y"
-        shadow-intensity="1.1"
-        shadow-softness="0.8"
+        camera-orbit="-28deg 76deg 105%"
+        min-camera-orbit="auto 20deg auto"
+        max-camera-orbit="auto 95deg auto"
+        interpolation-decay="120"
+        shadow-intensity="1.2"
+        shadow-softness="0.9"
+        tone-mapping="neutral"
+        environment-image="luz/estudio.hdr"
         exposure="1"
-        environment-image="neutral"
+        auto-rotate-delay="2500"
+        rotation-per-second="18deg"
+        interaction-prompt="none"
         ar
         ar-modes="webxr scene-viewer quick-look"
         ar-placement="floor"
-        interaction-prompt="auto">
+        ar-scale="fixed">
 
-        <!-- Etiquetas de medidas (se colocan desde app.js) -->
-        <div class="medida" slot="hotspot-ancho" data-position="0 0 0"></div>
-        <div class="medida" slot="hotspot-alto" data-position="0 0 0"></div>
-        <div class="medida" slot="hotspot-fondo" data-position="0 0 0"></div>
+        <!-- Líneas de medidas (se dibujan desde app.js) -->
+        <svg class="lineas" aria-hidden="true">
+          <line></line><line></line><line></line>
+        </svg>
+        <button class="punto" slot="hotspot-a" data-position="0 0 0" tabindex="-1" aria-hidden="true"></button>
+        <button class="punto" slot="hotspot-b" data-position="0 0 0" tabindex="-1" aria-hidden="true"></button>
+        <button class="punto" slot="hotspot-c" data-position="0 0 0" tabindex="-1" aria-hidden="true"></button>
+        <button class="punto" slot="hotspot-d" data-position="0 0 0" tabindex="-1" aria-hidden="true"></button>
+        <div class="cota" slot="hotspot-ancho" data-position="0 0 0"></div>
+        <div class="cota" slot="hotspot-alto" data-position="0 0 0"></div>
+        <div class="cota" slot="hotspot-fondo" data-position="0 0 0"></div>
 
-        <div class="cargando" slot="progress-bar" id="cargando">Cargando mueble…</div>
+        <div slot="progress-bar" class="cargando" id="cargando">
+          <span class="cargando-barra"><span id="cargando-progreso"></span></span>
+          <span data-t="cargando">Preparando el mueble…</span>
+        </div>
         <button slot="ar-button" hidden></button>
       </model-viewer>
 
-      <div class="stage-tools">
-        <button class="tool" id="btn-medidas" aria-pressed="false">Mostrar medidas</button>
-        <button class="tool" id="btn-girar" aria-pressed="true">Girar solo</button>
+      <p class="pista" id="pista" data-t="pista">Arrastra para girar · Rueda o pellizca para acercar</p>
+
+      <div class="herramientas">
+        <button class="herramienta" id="btn-medidas" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17 17 3l4 4L7 21z M7 13l2 2 M10 10l2 2 M13 7l2 2"/></svg>
+          <span data-t="medidas">Medidas</span>
+        </button>
+        <button class="herramienta" id="btn-girar" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5"/></svg>
+          <span data-t="girar">Girar</span>
+        </button>
+        <div class="ambientes" role="radiogroup" aria-label="Ambiente">
+          <button class="ambiente" role="radio" data-ambiente="dia" aria-checked="true" title="Luz de día"><span data-t="dia">Día</span></button>
+          <button class="ambiente" role="radio" data-ambiente="calido" aria-checked="false" title="Luz cálida"><span data-t="calido">Cálido</span></button>
+          <button class="ambiente" role="radio" data-ambiente="noche" aria-checked="false" title="Noche"><span data-t="noche">Noche</span></button>
+        </div>
+        <button class="herramienta solo-icono" id="btn-pantalla" aria-label="Pantalla completa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg>
+        </button>
       </div>
     </section>
 
-    <!-- FICHA DEL PRODUCTO -->
-    <aside class="ficha">
+    <!-- ============ FICHA DEL PRODUCTO ============ -->
+    <aside class="ficha" aria-live="polite">
+      <p class="categoria" id="categoria"></p>
       <h1 id="nombre">—</h1>
       <p class="descripcion" id="descripcion"></p>
-      <p class="precio" id="precio"></p>
+      <p class="precio"><span data-t="desde">Desde</span> <strong id="precio"></strong></p>
 
       <div class="bloque">
-        <h2>Acabado</h2>
-        <div class="acabados" id="acabados" role="radiogroup" aria-label="Acabado"></div>
+        <div class="bloque-titulo">
+          <h2 data-t="acabado">Acabado</h2>
+          <span id="acabado-elegido"></span>
+        </div>
+        <div class="acabados" id="acabados" role="radiogroup"></div>
       </div>
 
       <div class="bloque">
-        <h2>Medidas</h2>
+        <h2 data-t="medidasTitulo">Medidas</h2>
         <dl class="dimensiones" id="dimensiones">
-          <div><dt>Ancho</dt><dd>—</dd></div>
-          <div><dt>Alto</dt><dd>—</dd></div>
-          <div><dt>Fondo</dt><dd>—</dd></div>
+          <div><dt data-t="ancho">Ancho</dt><dd>—</dd></div>
+          <div><dt data-t="alto">Alto</dt><dd>—</dd></div>
+          <div><dt data-t="fondo">Fondo</dt><dd>—</dd></div>
         </dl>
       </div>
 
+      <ul class="ventajas">
+        <li data-t="v1">Transporte y montaje profesional</li>
+        <li data-t="v2">Asesoramiento de nuestros interioristas</li>
+        <li data-t="v3">Medidas, acabados y tejidos a medida</li>
+      </ul>
+
       <div class="acciones">
-        <button class="btn btn-ar" id="btn-ar">Ver en mi casa</button>
-        <p class="ayuda-ar" id="ayuda-ar" hidden>Abre esta página en tu móvil para colocar el mueble en tu salón.</p>
-        <a class="btn btn-secundario" id="btn-presupuesto" href="#">Pedir presupuesto</a>
+        <button class="btn btn-principal" id="btn-ar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></svg>
+          <span data-t="verEnCasa">Ver en mi casa</span>
+        </button>
+        <button class="btn btn-secundario" data-abrir="presupuesto" data-t="presupuesto">Pedir presupuesto</button>
       </div>
     </aside>
   </main>
 
-  <!-- CATÁLOGO -->
-  <nav class="catalogo" aria-label="Catálogo">
-    <h2>Más muebles</h2>
-    <ul id="lista-catalogo"></ul>
-  </nav>
+  <!-- ============ CATÁLOGO ============ -->
+  <section class="catalogo" aria-labelledby="titulo-catalogo">
+    <div class="catalogo-cabecera">
+      <h2 id="titulo-catalogo" data-t="coleccion">Nuestra colección en 3D</h2>
+      <div class="filtros" id="filtros" role="group" aria-label="Filtrar"></div>
+    </div>
+    <ul class="tarjetas" id="tarjetas"></ul>
+  </section>
+
+  <!-- ============ PIE ============ -->
+  <footer class="pie">
+    <div class="pie-marca">
+      <p class="logo">Casa <em>Nogal</em></p>
+      <p data-t="pieLema">Muebles con alma mediterránea.</p>
+    </div>
+    <div>
+      <h3 data-t="visitanos">Showroom 3D</h3>
+      <p data-t="pieTexto">Gira cada mueble, compara acabados y míralo en tu casa antes de comprar.</p>
+    </div>
+    <div>
+      <h3 data-t="horario">Proyecto</h3>
+      <p data-t="horarioTexto">Casa Nogal es una tienda inventada para enseñar cómo funciona un showroom 3D.</p>
+    </div>
+    <p class="pie-demo" data-t="aviso">Demostración: los modelos 3D y los precios son de ejemplo. Modelos de Poly Haven (CC0) y Khronos Group / Wayfair (CC BY 4.0).</p>
+  </footer>
+
+  <!-- Barra fija en el móvil -->
+  <div class="barra-movil">
+    <button class="btn btn-principal" id="btn-ar-movil"><span data-t="verEnCasa">Ver en mi casa</span></button>
+    <button class="btn btn-secundario" data-abrir="presupuesto" data-t="presupuesto">Pedir presupuesto</button>
+  </div>
+
+  <!-- ============ VENTANA: VER EN MI CASA (ordenador) ============ -->
+  <dialog class="ventana" id="ventana-ar">
+    <button class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+    <h2 data-t="arTitulo">Míralo en tu salón</h2>
+    <p data-t="arTexto">Escanea el código con la cámara del móvil, pulsa «Ver en mi casa» y apunta al suelo: el mueble aparecerá a tamaño real.</p>
+    <div class="qr" id="qr"></div>
+    <p class="nota" id="qr-nota"></p>
+  </dialog>
+
+  <!-- ============ VENTANA: PRESUPUESTO / CITA ============ -->
+  <dialog class="ventana" id="ventana-form">
+    <button class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+    <form id="formulario" method="dialog" novalidate>
+      <h2 id="form-titulo"></h2>
+      <p class="form-producto" id="form-producto"></p>
+      <label><span data-t="fNombre">Nombre</span><input name="nombre" autocomplete="name" required></label>
+      <div class="dos">
+        <label><span data-t="fTelefono">Teléfono</span><input name="telefono" type="tel" autocomplete="tel" required></label>
+        <label><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+      </div>
+      <label><span data-t="fInteres">Me interesa</span>
+        <select name="interes" id="form-interes">
+          <option value="presupuesto" data-t="oPresupuesto">Presupuesto de este mueble</option>
+          <option value="visita" data-t="oVisita">Visitar el showroom</option>
+          <option value="interiorismo" data-t="oInteriorismo">Proyecto de interiorismo</option>
+        </select>
+      </label>
+      <label><span data-t="fMensaje">Mensaje (opcional)</span><textarea name="mensaje" rows="3"></textarea></label>
+      <p class="error" id="form-error" hidden data-t="fError">Rellena nombre, teléfono y un email válido.</p>
+      <button class="btn btn-principal" type="submit" data-t="enviar">Enviar solicitud</button>
+    </form>
+    <div class="exito" id="exito" hidden>
+      <div class="exito-icono" aria-hidden="true">✓</div>
+      <h2 data-t="gracias">¡Gracias!</h2>
+      <p id="exito-texto"></p>
+      <p class="nota" data-t="notaDemo">Demo: en la versión final esta solicitud llega directamente al email de la tienda.</p>
+      <button class="btn btn-secundario" data-cerrar data-t="cerrar">Cerrar</button>
+    </div>
+  </dialog>
 
   <script src="app.js"></script>
 </body>
