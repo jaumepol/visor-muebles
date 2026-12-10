@@ -8,25 +8,6 @@
 // =========================================================
 const CATALOGO = [
   {
-    id: "sofa-dragonera",
-    categoria: "sofas",
-    nombre: "Sofá Dragonera",
-    precio: 1690,
-    modelo: "modelos/sofa-glam.glb",
-    texto: {
-      es: "Sofá de tres plazas tapizado en terciopelo, con asiento envolvente y patas de metal.",
-      en: "Three-seater sofa upholstered in velvet, with a deep wraparound seat and metal legs.",
-      de: "Dreisitzer-Sofa mit Samtbezug, tiefer Sitzfläche und Metallfüßen.",
-    },
-    acabados: {
-      "Champagne": { color: "#D8C3A0", es: "Champán", en: "Champagne", de: "Champagner" },
-      "Navy": { color: "#27324F", es: "Azul noche", en: "Navy", de: "Marineblau" },
-      "Gray": { color: "#8C8C8A", es: "Gris perla", en: "Pearl grey", de: "Perlgrau" },
-      "Black": { color: "#222222", es: "Negro", en: "Black", de: "Schwarz" },
-      "Pale Pink": { color: "#E3B9B4", es: "Rosa palo", en: "Blush pink", de: "Altrosa" },
-    },
-  },
-  {
     id: "butaca-formentor",
     categoria: "sillones",
     nombre: "Butaca Formentor",
@@ -104,22 +85,6 @@ const CATALOGO = [
     },
     acabados: {},
   },
-  {
-    id: "silla-soller",
-    categoria: "sillas",
-    nombre: "Silla Sóller",
-    precio: 289,
-    modelo: "modelos/silla-sheen.glb",
-    texto: {
-      es: "Silla de comedor tapizada en terciopelo, con estructura de madera y acabado artesanal.",
-      en: "Velvet-upholstered dining chair with a wooden frame and handcrafted finish.",
-      de: "Esszimmerstuhl mit Samtbezug, Holzgestell und handwerklicher Verarbeitung.",
-    },
-    acabados: {
-      "Mango Velvet": { color: "#EC5A32", es: "Terciopelo mango", en: "Mango velvet", de: "Samt Mango" },
-      "Peacock Velvet": { color: "#1F5E6B", es: "Terciopelo petróleo", en: "Peacock velvet", de: "Samt Petrol" },
-    },
-  },
 ];
 
 // =========================================================
@@ -139,7 +104,7 @@ const TEXTOS = {
     pieLema: "Muebles con alma mediterránea.", visitanos: "Showroom 3D", horario: "Proyecto",
     pieTexto: "Gira cada mueble, compara acabados y míralo en tu casa antes de comprar.",
     horarioTexto: "Casa Nogal es una tienda inventada para enseñar cómo funciona un showroom 3D.",
-    aviso: "Demostración: los modelos 3D y los precios son de ejemplo. Modelos de Poly Haven (CC0) y Khronos Group / Wayfair (CC BY 4.0).",
+    aviso: "Demostración: los modelos 3D y los precios son de ejemplo. Modelos de Poly Haven (CC0).",
     arTitulo: "Míralo en tu salón",
     arTexto: "Escanea el código con la cámara del móvil, pulsa «Ver en mi casa» y apunta al suelo: el mueble aparecerá a tamaño real.",
     qrLocal: "Vista previa: cuando la demo esté publicada en internet, este código abrirá el mueble en cualquier móvil.",
@@ -165,7 +130,7 @@ const TEXTOS = {
     pieLema: "Furniture with a Mediterranean soul.", visitanos: "3D Showroom", horario: "About",
     pieTexto: "Rotate every piece, compare finishes and see it in your home before you buy.",
     horarioTexto: "Casa Nogal is a fictional store created to show how a 3D showroom works.",
-    aviso: "Demo: 3D models and prices are examples. Models by Poly Haven (CC0) and Khronos Group / Wayfair (CC BY 4.0).",
+    aviso: "Demo: 3D models and prices are examples. Models by Poly Haven (CC0).",
     arTitulo: "See it in your living room",
     arTexto: "Scan the code with your phone camera, tap “View in my home” and point at the floor: the piece will appear at real size.",
     qrLocal: "Preview: once the demo is online, this code will open the piece on any phone.",
@@ -191,7 +156,7 @@ const TEXTOS = {
     pieLema: "Möbel mit mediterraner Seele.", visitanos: "3D-Showroom", horario: "Projekt",
     pieTexto: "Drehen Sie jedes Möbelstück, vergleichen Sie Ausführungen und sehen Sie es vor dem Kauf bei sich zu Hause.",
     horarioTexto: "Casa Nogal ist ein fiktives Geschäft, das zeigt, wie ein 3D-Showroom funktioniert.",
-    aviso: "Demo: 3D-Modelle und Preise sind Beispiele. Modelle von Poly Haven (CC0) und Khronos Group / Wayfair (CC BY 4.0).",
+    aviso: "Demo: 3D-Modelle und Preise sind Beispiele. Modelle von Poly Haven (CC0).",
     arTitulo: "In Ihrem Wohnzimmer ansehen",
     arTexto: "Scannen Sie den Code mit der Handykamera, tippen Sie auf „Bei mir zu Hause ansehen“ und richten Sie die Kamera auf den Boden: Das Möbel erscheint in Originalgröße.",
     qrLocal: "Vorschau: Sobald die Demo online ist, öffnet dieser Code das Möbelstück auf jedem Handy.",

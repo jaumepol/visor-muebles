@@ -17,4 +17,3 @@ Doble clic en `abrir-demo.bat` (o `node server.js`) y abrir http://localhost:517
 
 ## Créditos
 - Poly Haven (CC0): butaca, sillón, puf, aparador, mesas e iluminación HDRI.
-- Khronos Group glTF Sample Assets (CC BY 4.0, donados por Wayfair): sofá de terciopelo y silla.
