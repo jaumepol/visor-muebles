@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Casa Nogal · Visor 3D</title>
+
+  <!-- Tipografías -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- model-viewer: la librería de Google que muestra modelos 3D y realidad aumentada -->
+  <script type="module" src="https://unpkg.com/@google/model-viewer@4/dist/model-viewer.min.js"></script>
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="#">Casa Nogal</a>
+    <p class="top-note">Gira, acerca y prueba los acabados antes de comprar</p>
+  </header>
+
+  <main class="showroom">
+    <!-- ESCENARIO 3D -->
+    <section class="stage" aria-label="Vista 3D del mueble">
+      <model-viewer
+        id="visor"
+        camera-controls
+        camera-orbit="-20deg 72deg 118%"
+        touch-action="pan-y"
+        shadow-intensity="1.1"
+        shadow-softness="0.8"
+        exposure="1"
+        environment-image="neutral"
+        ar
+        ar-modes="webxr scene-viewer quick-look"
+        ar-placement="floor"
+        interaction-prompt="auto">
+
+        <!-- Etiquetas de medidas (se colocan desde app.js) -->
+        <div class="medida" slot="hotspot-ancho" data-position="0 0 0"></div>
+        <div class="medida" slot="hotspot-alto" data-position="0 0 0"></div>
+        <div class="medida" slot="hotspot-fondo" data-position="0 0 0"></div>
+
+        <div class="cargando" slot="progress-bar" id="cargando">Cargando mueble…</div>
+        <button slot="ar-button" hidden></button>
+      </model-viewer>
+
+      <div class="stage-tools">
+        <button class="tool" id="btn-medidas" aria-pressed="false">Mostrar medidas</button>
+        <button class="tool" id="btn-girar" aria-pressed="true">Girar solo</button>
+      </div>
+    </section>
+
+    <!-- FICHA DEL PRODUCTO -->
+    <aside class="ficha">
+      <h1 id="nombre">—</h1>
+      <p class="descripcion" id="descripcion"></p>
+      <p class="precio" id="precio"></p>
+
+      <div class="bloque">
+        <h2>Acabado</h2>
+        <div class="acabados" id="acabados" role="radiogroup" aria-label="Acabado"></div>
+      </div>
+
+      <div class="bloque">
+        <h2>Medidas</h2>
+        <dl class="dimensiones" id="dimensiones">
+          <div><dt>Ancho</dt><dd>—</dd></div>
+          <div><dt>Alto</dt><dd>—</dd></div>
+          <div><dt>Fondo</dt><dd>—</dd></div>
+        </dl>
+      </div>
+
+      <div class="acciones">
+        <button class="btn btn-ar" id="btn-ar">Ver en mi casa</button>
+        <p class="ayuda-ar" id="ayuda-ar" hidden>Abre esta página en tu móvil para colocar el mueble en tu salón.</p>
+        <a class="btn btn-secundario" id="btn-presupuesto" href="#">Pedir presupuesto</a>
+      </div>
+    </aside>
+  </main>
+
+  <!-- CATÁLOGO -->
+  <nav class="catalogo" aria-label="Catálogo">
+    <h2>Más muebles</h2>
+    <ul id="lista-catalogo"></ul>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

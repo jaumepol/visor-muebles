@@ -1,0 +1,274 @@
+/* =========================================================
+   Colores y tipografías (cámbialos aquí para tu marca)
+   ========================================================= */
+:root {
+  --pared: #C2CAB3;      /* pared del "salón" donde se ve el mueble */
+  --suelo: #A8B198;      /* suelo del salón */
+  --nogal: #3A2A1E;      /* texto principal, marrón nogal */
+  --nogal-suave: #6E5A4A;
+  --papel: #F6F6F2;      /* fondo de la ficha */
+  --tinta: #1F3A6E;      /* color de los botones principales */
+  --linea: #D9DACF;
+
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --texto: "Instrument Sans", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--texto);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--nogal);
+  background: var(--papel);
+}
+
+:focus-visible {
+  outline: 3px solid var(--tinta);
+  outline-offset: 3px;
+}
+
+/* ---------- Cabecera ---------- */
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 3vw, 2.5rem);
+}
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.375rem;
+  color: var(--nogal);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+.top-note {
+  margin: 0;
+  color: var(--nogal-suave);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Distribución principal ---------- */
+.showroom {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24rem;
+  min-height: 72vh;
+}
+
+/* ---------- Escenario 3D: una esquina de salón ---------- */
+.stage {
+  position: relative;
+  background: linear-gradient(to bottom, var(--pared) 0 66%, var(--suelo) 66% 100%);
+}
+model-viewer {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  --poster-color: transparent;
+  --progress-bar-color: var(--tinta);
+}
+.cargando {
+  position: absolute;
+  inset: 45% 0 auto 0;
+  text-align: center;
+  color: var(--nogal-suave);
+  font-size: 0.9375rem;
+}
+.cargando.listo { display: none; }
+
+.stage-tools {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  display: flex;
+  gap: 0.5rem;
+}
+.tool {
+  font: 600 0.875rem var(--texto);
+  color: var(--nogal);
+  background: rgba(246, 246, 242, 0.85);
+  border: 1px solid rgba(58, 42, 30, 0.2);
+  border-radius: 999px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+}
+.tool[aria-pressed="true"] {
+  background: var(--nogal);
+  color: var(--papel);
+  border-color: var(--nogal);
+}
+
+/* Etiquetas de medidas encima del mueble */
+.medida {
+  display: none;
+  font: 600 0.8125rem var(--texto);
+  background: var(--papel);
+  color: var(--nogal);
+  border: 1px solid var(--nogal);
+  border-radius: 4px;
+  padding: 0.15rem 0.45rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+model-viewer.con-medidas .medida { display: block; }
+
+/* ---------- Ficha del producto ---------- */
+.ficha {
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border-left: 1px solid var(--linea);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+.ficha h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2rem, 3.4vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.descripcion {
+  margin: 0;
+  color: var(--nogal-suave);
+  max-width: 34ch;
+}
+.precio {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.5rem;
+}
+.bloque h2 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  margin: 0 0 0.6rem;
+}
+
+/* Muestras de acabado: círculos de tela/madera */
+.acabados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.acabado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: 0.8125rem var(--texto);
+  color: var(--nogal-suave);
+  max-width: 5.5rem;
+  text-align: center;
+}
+.acabado .muestra {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  border: 1px solid rgba(58, 42, 30, 0.25);
+  box-shadow: inset 0 0 0 3px var(--papel);
+  transition: box-shadow 0.15s;
+}
+.acabado[aria-checked="true"] { color: var(--nogal); font-weight: 600; }
+.acabado[aria-checked="true"] .muestra {
+  box-shadow: inset 0 0 0 3px var(--papel), 0 0 0 2px var(--nogal);
+}
+.sin-acabados { margin: 0; color: var(--nogal-suave); font-size: 0.9375rem; }
+
+.dimensiones {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  border-top: 1px solid var(--linea);
+  border-bottom: 1px solid var(--linea);
+}
+.dimensiones div { padding: 0.6rem 0; }
+.dimensiones dt { font-size: 0.8125rem; color: var(--nogal-suave); }
+.dimensiones dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Botones */
+.acciones {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.btn {
+  display: block;
+  text-align: center;
+  font: 600 1rem var(--texto);
+  padding: 0.9rem 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.btn-ar {
+  background: var(--tinta);
+  color: #fff;
+  border: 0;
+}
+.btn-ar:hover { background: #172c55; }
+.btn-secundario {
+  background: transparent;
+  color: var(--nogal);
+  border: 1px solid var(--nogal);
+}
+.ayuda-ar { margin: 0; font-size: 0.875rem; color: var(--nogal-suave); }
+
+/* ---------- Catálogo ---------- */
+.catalogo {
+  padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 2.5rem;
+  border-top: 1px solid var(--linea);
+}
+.catalogo h2 {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+.catalogo ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 12rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 1px solid var(--linea);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.item strong { font-family: var(--display); font-weight: 500; font-size: 1.0625rem; }
+.item span { color: var(--nogal-suave); font-size: 0.875rem; }
+.item[aria-current="true"] { border-color: var(--nogal); box-shadow: inset 0 0 0 1px var(--nogal); }
+
+/* ---------- Móvil ---------- */
+@media (max-width: 860px) {
+  .showroom { grid-template-columns: 1fr; }
+  .stage { height: 62vh; }
+  model-viewer { min-height: 0; }
+  .ficha { border-left: 0; border-top: 1px solid var(--linea); }
+  .top-note { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
