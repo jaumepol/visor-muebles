@@ -54,15 +54,18 @@ function aspectoMasCercano(ancho, alto) {
   return Object.entries(ASPECTOS).sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))[0][0];
 }
 
-function instruccionColocar({ nombre, descripcion, medidas, indicaciones }) {
+function instruccionColocar({ nombre, descripcion, medidas, indicaciones, punto }) {
   const [an, al, fo] = medidas;
-  const donde = indicaciones
+  const refs = punto ? "Images 3, 4 and 5" : "Images 2, 3 and 4";
+  const donde = punto
+    ? `Image 2 is the same room photo with a red circle that marks the exact spot chosen by the customer (about ${Math.round(punto.x * 100)}% from the left edge and ${Math.round(punto.y * 100)}% from the top edge of the photo). Place the product standing on the floor so that the center of its base is on that spot; if the spot is on a wall, put the product on the floor right in front of that point. Orient it naturally for that position. The red circle is only a guide: it must NOT appear in the result, which must be based on image 1.${indicaciones ? ` Customer note: "${indicaciones}".` : ""}`
+    : indicaciones
     ? `Place it where the customer asked: "${indicaciones}". If that spot is not possible, use the most natural free area of the floor.`
     : "Place it where an interior designer would really put this type of furniture in this room (next to the sofa, against a free wall, or in a logical spot related to the other furniture), never alone in the middle of a walkway or in front of a door.";
   return [
     "Image 1 is a photo of a customer's room.",
     "Before editing, study image 1 carefully: where the light comes from (windows, lamps), its color temperature, the camera height and lens perspective, the floor material, and which objects are in the foreground.",
-    `Images 2, 3 and 4 show the same furniture product from different angles: "${nombre}" — ${descripcion}`,
+    `${refs} show the same furniture product from different angles: "${nombre}" — ${descripcion}`,
     "Those reference images are 3D renders: use them ONLY for the shape, proportions, design details and color. Do NOT copy their computer-graphics look (plastic shine, fake wrinkles, low-resolution textures). Render the product as the real, high-quality physical piece would look in a photograph, with natural real materials (real leather has a soft, subtle sheen; real wood has fine natural grain; real fabric has visible weave).",
     `Its real size is about ${an} cm wide, ${al} cm high and ${fo} cm deep.`,
     "Use real-world references in the photo to get the scale right: interior doors are about 203 cm high and 80 cm wide, sofa seats are about 45 cm high, wall sockets are about 30 cm above the floor, coffee tables are about 40-45 cm high.",
@@ -197,14 +200,20 @@ async function api(req, res, ruta) {
     if (ruta === "/api/ia/colocar") {
       const refs = referencias(String(datos.mueble || "").replace(/[^a-z0-9-]/g, ""));
       if (refs.length === 0) return responder(400, { error: "Mueble desconocido." });
+      // Sitio elegido por el cliente tocando la foto (opcional): posición (0 a 1) + copia de la foto con un círculo
+      const px = Number(datos.punto?.x), py = Number(datos.punto?.y);
+      const punto = px >= 0 && px <= 1 && py >= 0 && py <= 1 ? { x: px, y: py } : null;
+      const guia = punto ? String(datos.guia || "").replace(/^data:image\/\w+;base64,/, "") : "";
+      if (punto && guia.length < 1000) return responder(400, { error: "Falta la foto guía del sitio elegido." });
       const medidas = (datos.medidas || []).slice(0, 3).map((n) => Math.max(1, Math.min(999, Math.round(Number(n) || 0))));
       const texto = instruccionColocar({
         nombre: String(datos.nombre || "").slice(0, 80),
         descripcion: String(datos.descripcion || "").slice(0, 300),
         medidas: medidas.length === 3 ? medidas : [100, 80, 80],
         indicaciones: String(datos.indicaciones || "").slice(0, 200).replace(/["\n]/g, " ").trim(),
+        punto: guia ? punto : null,
       });
-      imagen = await llamarIA([foto, ...refs], texto, aspecto);
+      imagen = await llamarIA(guia ? [foto, guia, ...refs] : [foto, ...refs], texto, aspecto);
     } else {
       // Le damos también la foto original y las fotos del mueble para que no pierda detalle
       const original = String(datos.original || "").replace(/^data:image\/\w+;base64,/, "");

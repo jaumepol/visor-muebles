@@ -96,7 +96,7 @@ const TEXTOS = {
     iaTitulo: "Pruébalo en tu salón", iaTexto: "Sube una foto de tu salón y nuestra IA colocará este mueble con la luz y las sombras de tu casa.",
     iaSubir: "Haz o elige una foto", iaDonde: "¿Dónde lo pondrías? (opcional)", iaDondeEj: "Ej.: junto a la ventana, al lado del sofá",
     iaConsent: "En la foto no salen personas y acepto que se procese con IA (Google) solo para generar esta imagen.",
-    iaGenerar: "Colocar el mueble", iaVersion: "Generar otra versión", iaNuevaLista: "¡Nueva versión lista!", iaVersionDe: "Versión {n} de {t}", iaDescargar: "Descargar", iaOtra: "Probar otra foto",
+    iaGenerar: "Colocar el mueble", iaVersion: "Generar otra versión", iaTocar: "Toca la foto donde quieras el mueble (opcional).", iaAqui: "Aquí", iaCambiarFoto: "Cambiar foto", iaQuitarPunto: "Quitar punto", iaMover: "Mover a otro sitio", iaMoverTexto: "Toca o arrastra el punto donde quieras el mueble.", iaColocarAqui: "Colocar aquí", iaCancelar: "Cancelar", iaFaltaPunto: "Toca primero la foto para elegir el sitio.", iaNuevaLista: "¡Nueva versión lista!", iaVersionDe: "Versión {n} de {t}", iaDescargar: "Descargar", iaOtra: "Probar otra foto",
     iaAntes: "Ver antes", iaDespues: "Ver después",
     iaNota: "Imagen orientativa generada por IA. Para comprobar las medidas exactas usa «Ver en mi casa».",
     iaSimulada: "Modo prueba: la IA no está conectada, se muestra tu foto original.",
@@ -133,7 +133,7 @@ const TEXTOS = {
     iaTitulo: "Try it in your room", iaTexto: "Upload a photo of your room and our AI will place this piece with your home's light and shadows.",
     iaSubir: "Take or choose a photo", iaDonde: "Where would you put it? (optional)", iaDondeEj: "E.g. next to the window, beside the sofa",
     iaConsent: "There are no people in the photo and I agree to it being processed by AI (Google) only to create this image.",
-    iaGenerar: "Place the piece", iaVersion: "Generate another version", iaNuevaLista: "New version ready!", iaVersionDe: "Version {n} of {t}", iaDescargar: "Download", iaOtra: "Try another photo",
+    iaGenerar: "Place the piece", iaVersion: "Generate another version", iaTocar: "Tap the photo where you want the piece (optional).", iaAqui: "Here", iaCambiarFoto: "Change photo", iaQuitarPunto: "Remove spot", iaMover: "Move it elsewhere", iaMoverTexto: "Tap or drag the spot where you want the piece.", iaColocarAqui: "Place it here", iaCancelar: "Cancel", iaFaltaPunto: "First tap the photo to choose the spot.", iaNuevaLista: "New version ready!", iaVersionDe: "Version {n} of {t}", iaDescargar: "Download", iaOtra: "Try another photo",
     iaAntes: "Show before", iaDespues: "Show after",
     iaNota: "Illustrative AI-generated image. To check exact dimensions, use “View in my home”.",
     iaSimulada: "Test mode: the AI is not connected, your original photo is shown.",
@@ -170,7 +170,7 @@ const TEXTOS = {
     iaTitulo: "In Ihrem Wohnzimmer testen", iaTexto: "Laden Sie ein Foto Ihres Wohnzimmers hoch und unsere KI platziert dieses Möbel mit dem Licht und den Schatten Ihres Zuhauses.",
     iaSubir: "Foto aufnehmen oder auswählen", iaDonde: "Wo würden Sie es hinstellen? (optional)", iaDondeEj: "Z. B. neben dem Fenster, neben dem Sofa",
     iaConsent: "Auf dem Foto sind keine Personen zu sehen und ich bin einverstanden, dass es nur für dieses Bild per KI (Google) verarbeitet wird.",
-    iaGenerar: "Möbel platzieren", iaVersion: "Weitere Version erstellen", iaNuevaLista: "Neue Version fertig!", iaVersionDe: "Version {n} von {t}", iaDescargar: "Herunterladen", iaOtra: "Anderes Foto",
+    iaGenerar: "Möbel platzieren", iaVersion: "Weitere Version erstellen", iaTocar: "Tippen Sie auf das Foto, wo das Möbel stehen soll (optional).", iaAqui: "Hier", iaCambiarFoto: "Foto ändern", iaQuitarPunto: "Punkt entfernen", iaMover: "An anderen Platz stellen", iaMoverTexto: "Tippen oder ziehen Sie den Punkt an die gewünschte Stelle.", iaColocarAqui: "Hier platzieren", iaCancelar: "Abbrechen", iaFaltaPunto: "Tippen Sie zuerst auf das Foto, um den Platz zu wählen.", iaNuevaLista: "Neue Version fertig!", iaVersionDe: "Version {n} von {t}", iaDescargar: "Herunterladen", iaOtra: "Anderes Foto",
     iaAntes: "Vorher zeigen", iaDespues: "Nachher zeigen",
     iaNota: "KI-generiertes Beispielbild. Für die genauen Maße nutzen Sie „Bei mir zu Hause ansehen“.",
     iaSimulada: "Testmodus: Die KI ist nicht verbunden, es wird Ihr Originalfoto gezeigt.",
@@ -533,11 +533,58 @@ document.querySelectorAll("dialog").forEach((d) => {
 // ---------- Pruébalo en tu salón con IA ----------
 // La web prepara la foto y la envía a nuestro servidor (server.js),
 // que es quien habla con la IA de Google guardando la llave en secreto.
-const ia = { foto: null, ancho: 0, alto: 0, resultado: null, viendoAntes: false, temporizador: null, versiones: [], indice: 0 };
+const ia = { foto: null, ancho: 0, alto: 0, resultado: null, viendoAntes: false, temporizador: null, versiones: [], indice: 0, punto: null };
+
+// ---------- Elegir el sitio tocando o arrastrando sobre la foto ----------
+function crearLienzo(caja, alCambiar) {
+  const img = caja.querySelector("img"), marca = caja.querySelector(".ia-punto");
+  let punto = null, arrastrando = false;
+  const pintar = () => {
+    marca.hidden = !punto;
+    if (punto) { marca.style.left = punto.x * 100 + "%"; marca.style.top = punto.y * 100 + "%"; }
+    alCambiar?.(punto);
+  };
+  const desdeDedo = (e) => {
+    const r = img.getBoundingClientRect();
+    punto = { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+    pintar();
+  };
+  caja.addEventListener("pointerdown", (e) => { e.preventDefault(); arrastrando = true; caja.setPointerCapture(e.pointerId); desdeDedo(e); });
+  caja.addEventListener("pointermove", (e) => { if (arrastrando) desdeDedo(e); });
+  for (const fin of ["pointerup", "pointercancel"]) caja.addEventListener(fin, () => { arrastrando = false; });
+  return {
+    get punto() { return punto; },
+    poner(src, p = null) { img.src = src; punto = p; pintar(); },
+    quitar() { punto = null; pintar(); },
+  };
+}
+
+// Copia de la foto con un círculo rojo en el sitio elegido (solo para guiar a la IA)
+function crearGuia(fotoDatos, p) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = img.width; lienzo.height = img.height;
+      const c = lienzo.getContext("2d");
+      c.drawImage(img, 0, 0);
+      const r = Math.max(img.width, img.height) * 0.035;
+      c.beginPath(); c.arc(p.x * img.width, p.y * img.height, r, 0, Math.PI * 2);
+      c.fillStyle = "rgba(255, 0, 0, 0.35)"; c.fill();
+      c.lineWidth = r * 0.3; c.strokeStyle = "#ff0000"; c.stroke();
+      ok(lienzo.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = mal;
+    img.src = fotoDatos;
+  });
+}
+
+const lienzoSubir = crearLienzo($("#ia-lienzo-subir"), (p) => { $("#ia-quitar-punto").hidden = !p; });
+const lienzoMover = crearLienzo($("#ia-lienzo-mover"), (p) => { if (p) $("#ia-error-mover").hidden = true; });
 const ventanaIA = $("#ventana-ia");
 
 function pasoIA(nombre) {
-  for (const p of ["subir", "cargando", "resultado"]) $("#ia-paso-" + p).hidden = p !== nombre;
+  for (const p of ["subir", "cargando", "resultado", "mover"]) $("#ia-paso-" + p).hidden = p !== nombre;
 }
 function errorIA(texto) {
   $("#ia-error").textContent = texto;
@@ -569,9 +616,9 @@ $("#ia-archivo").addEventListener("change", async (e) => {
   try {
     const f = await prepararFoto(archivo);
     Object.assign(ia, { foto: f.datos, ancho: f.ancho, alto: f.alto });
-    $("#ia-vista").src = f.datos;
-    $("#ia-vista").hidden = false;
-    $("#ia-zona-texto").hidden = true;
+    $("#zona-foto").hidden = true;
+    $("#ia-elegir").hidden = false;
+    lienzoSubir.poner(f.datos);
     errorIA("");
   } catch {
     errorIA(t("iaFaltaFoto"));
@@ -639,12 +686,15 @@ $("#ia-generar").addEventListener("click", () => {
   if (!$("#ia-acepto").checked) return errorIA(t("iaFaltaConsent"));
   errorIA("");
   ia.versiones = [];
+  ia.punto = lienzoSubir.punto;
   colocarMueble(TEXTOS[idioma].iaCargando);
 });
 
-function colocarMueble(mensajes) {
+async function colocarMueble(mensajes) {
   const d = visor.getDimensions();
+  const sitio = ia.punto ? { punto: ia.punto, guia: await crearGuia(ia.foto, ia.punto) } : {};
   pedirIA("api/ia/colocar", {
+    ...sitio,
     foto: ia.foto, ancho: ia.ancho, alto: ia.alto,
     mueble: actual.id, nombre: actual.nombre, descripcion: actual.texto.en,
     medidas: [d.x, d.y, d.z].map((m) => Math.round(m * 100)),
@@ -653,6 +703,21 @@ function colocarMueble(mensajes) {
 }
 
 $("#ia-version").addEventListener("click", () => colocarMueble(TEXTOS[idioma].iaMejorando));
+
+// Mover: se ve la imagen actual, se elige otro sitio y se vuelve a generar desde la foto original
+$("#ia-mover").addEventListener("click", () => {
+  lienzoMover.poner(ia.resultado);
+  $("#ia-error-mover").hidden = true;
+  pasoIA("mover");
+});
+$("#ia-colocar-aqui").addEventListener("click", () => {
+  if (!lienzoMover.punto) { $("#ia-error-mover").textContent = t("iaFaltaPunto"); $("#ia-error-mover").hidden = false; return; }
+  ia.punto = lienzoMover.punto;
+  colocarMueble(TEXTOS[idioma].iaCargando);
+});
+$("#ia-cancelar-mover").addEventListener("click", () => pasoIA("resultado"));
+$("#ia-cambiar").addEventListener("click", () => $("#ia-archivo").click());
+$("#ia-quitar-punto").addEventListener("click", () => lienzoSubir.quitar());
 $("#ia-anterior").addEventListener("click", () => verVersion(Math.max(0, ia.indice - 1)));
 $("#ia-siguiente").addEventListener("click", () => verVersion(Math.min(ia.versiones.length - 1, ia.indice + 1)));
 
@@ -663,10 +728,10 @@ $("#ia-antes").addEventListener("click", () => {
 });
 
 $("#ia-otra").addEventListener("click", () => {
-  Object.assign(ia, { foto: null, resultado: null, versiones: [] });
+  Object.assign(ia, { foto: null, resultado: null, versiones: [], punto: null });
   $("#ia-archivo").value = "";
-  $("#ia-vista").hidden = true;
-  $("#ia-zona-texto").hidden = false;
+  $("#zona-foto").hidden = false;
+  $("#ia-elegir").hidden = true;
   pasoIA("subir");
 });
 

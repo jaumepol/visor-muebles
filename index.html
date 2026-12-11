@@ -229,6 +229,14 @@
         <img id="ia-vista" alt="" hidden>
         <span id="ia-zona-texto"><span class="zona-icono" aria-hidden="true">＋</span><span data-t="iaSubir">Haz o elige una foto</span></span>
       </label>
+      <div class="ia-elegir" id="ia-elegir" hidden>
+        <div class="ia-lienzo" id="ia-lienzo-subir"><img alt=""><span class="ia-punto" hidden><span data-t="iaAqui">Aquí</span></span></div>
+        <p class="nota" data-t="iaTocar">Toca la foto donde quieras el mueble (opcional).</p>
+        <div class="ia-mini">
+          <button type="button" class="ia-enlace" id="ia-cambiar" data-t="iaCambiarFoto">Cambiar foto</button>
+          <button type="button" class="ia-enlace" id="ia-quitar-punto" data-t="iaQuitarPunto" hidden>Quitar punto</button>
+        </div>
+      </div>
       <label class="campo"><span data-t="iaDonde">¿Dónde lo pondrías? (opcional)</span><input id="ia-donde" maxlength="150" data-t-placeholder="iaDondeEj"></label>
       <label class="casilla"><input type="checkbox" id="ia-acepto"><span data-t="iaConsent">En la foto no salen personas y acepto que se procese con IA (Google) solo para generar esta imagen.</span></label>
       <p class="error" id="ia-error" hidden></p>
@@ -237,6 +245,16 @@
     <div id="ia-paso-cargando" class="ia-cargando" hidden>
       <div class="ia-giro" aria-hidden="true"></div>
       <p id="ia-mensaje"></p>
+    </div>
+    <div id="ia-paso-mover" hidden>
+      <h2 data-t="iaMover">Mover a otro sitio</h2>
+      <p data-t="iaMoverTexto">Toca o arrastra el punto donde quieras el mueble.</p>
+      <div class="ia-lienzo" id="ia-lienzo-mover"><img alt=""><span class="ia-punto" hidden><span data-t="iaAqui">Aquí</span></span></div>
+      <p class="error" id="ia-error-mover" hidden></p>
+      <div class="ia-botones">
+        <button class="btn btn-principal" id="ia-colocar-aqui" data-t="iaColocarAqui">Colocar aquí</button>
+        <button class="btn btn-secundario" id="ia-cancelar-mover" data-t="iaCancelar">Cancelar</button>
+      </div>
     </div>
     <div id="ia-paso-resultado" hidden>
       <div class="ia-resultado">
@@ -253,6 +271,7 @@
       <p class="nota aviso-simulada" id="ia-simulada" hidden data-t="iaSimulada">Modo prueba: la IA no está conectada, se muestra tu foto original.</p>
       <div class="ia-botones">
         <button class="btn btn-principal" id="ia-version" data-t="iaVersion">Generar otra versión</button>
+        <button class="btn btn-secundario" id="ia-mover" data-t="iaMover">Mover a otro sitio</button>
         <a class="btn btn-secundario" id="ia-descargar" download data-t="iaDescargar">Descargar</a>
         <button class="btn btn-secundario" id="ia-otra" data-t="iaOtra">Probar otra foto</button>
       </div>
