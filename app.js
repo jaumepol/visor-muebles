@@ -122,7 +122,7 @@ const TEXTOS = {
     tituloPresupuesto: "Pide tu presupuesto", tituloCita: "Reserva tu visita",
     fNombre: "Nombre", fTelefono: "Teléfono", fInteres: "Me interesa", fMensaje: "Mensaje (opcional)",
     oPresupuesto: "Presupuesto de este mueble", oVisita: "Visitar el showroom", oInteriorismo: "Proyecto de interiorismo",
-    fError: "Rellena nombre, teléfono y un email válido.", enviar: "Enviar solicitud",
+    fError: "Rellena nombre, teléfono y un email válido.", fErrorEnvio: "No se ha podido enviar. Inténtalo de nuevo o llámanos.", enviar: "Enviar solicitud",
     gracias: "¡Gracias!", cerrar: "Cerrar",
     exito: (n) => `${n}, hemos recibido tu solicitud. Un asesor de Casa Nogal te contactará en menos de 24 horas.`,
     notaDemo: "Demo: en la versión final esta solicitud llega directamente al email de la tienda.",
@@ -159,7 +159,7 @@ const TEXTOS = {
     tituloPresupuesto: "Request your quote", tituloCita: "Book your visit",
     fNombre: "Name", fTelefono: "Phone", fInteres: "I'm interested in", fMensaje: "Message (optional)",
     oPresupuesto: "A quote for this piece", oVisita: "Visiting the showroom", oInteriorismo: "An interior design project",
-    fError: "Please fill in your name, phone and a valid email.", enviar: "Send request",
+    fError: "Please fill in your name, phone and a valid email.", fErrorEnvio: "Could not send. Please try again or call us.", enviar: "Send request",
     gracias: "Thank you!", cerrar: "Close",
     exito: (n) => `${n}, we have received your request. A Casa Nogal advisor will contact you within 24 hours.`,
     notaDemo: "Demo: in the final version this request goes straight to the store's inbox.",
@@ -196,7 +196,7 @@ const TEXTOS = {
     tituloPresupuesto: "Angebot anfordern", tituloCita: "Besuch vereinbaren",
     fNombre: "Name", fTelefono: "Telefon", fInteres: "Ich interessiere mich für", fMensaje: "Nachricht (optional)",
     oPresupuesto: "Ein Angebot für dieses Möbel", oVisita: "Einen Showroom-Besuch", oInteriorismo: "Ein Einrichtungsprojekt",
-    fError: "Bitte Name, Telefon und eine gültige E-Mail angeben.", enviar: "Anfrage senden",
+    fError: "Bitte Name, Telefon und eine gültige E-Mail angeben.", fErrorEnvio: "Senden fehlgeschlagen. Bitte erneut versuchen oder anrufen.", enviar: "Anfrage senden",
     gracias: "Vielen Dank!", cerrar: "Schließen",
     exito: (n) => `${n}, wir haben Ihre Anfrage erhalten. Ein Casa-Nogal-Berater meldet sich innerhalb von 24 Stunden.`,
     notaDemo: "Demo: In der finalen Version geht diese Anfrage direkt an die E-Mail des Geschäfts.",
@@ -211,6 +211,7 @@ const AMBIENTES = {
   noche: { luz: "luz/calido.hdr", exposicion: 0.8 },
 };
 const CAMARA = "-28deg 76deg 105%";
+const TIENDA = "Casa Nogal";
 
 // =========================================================
 // 3) FUNCIONAMIENTO
@@ -471,13 +472,14 @@ document.querySelectorAll("[data-abrir]").forEach((b) =>
     $("#form-producto").textContent = esCita ? "" : `${actual.nombre}${acabado} · ${t("desde")} ${precio(actual.precio)}`;
     $("#form-interes").value = esCita ? "visita" : "presupuesto";
     $("#form-error").hidden = true;
+    $("#form-error").textContent = t("fError");
     formulario.hidden = false;
     $("#exito").hidden = true;
     ventanaForm.showModal();
   })
 );
 
-formulario.addEventListener("submit", (e) => {
+formulario.addEventListener("submit", async (e) => {
   e.preventDefault();
   const datos = new FormData(formulario);
   const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.get("email"));
@@ -485,8 +487,33 @@ formulario.addEventListener("submit", (e) => {
     $("#form-error").hidden = false;
     return;
   }
-  // DEMO: aquí, en la versión real, se enviaría la solicitud al email de la tienda
-  // (por ejemplo con un flujo de n8n o un servicio de formularios).
+  // Enviamos la solicitud a nuestro servidor, que la pasa al flujo de n8n
+  // (email a la tienda con un borrador de respuesta hecho por Claude + confirmación al cliente).
+  const boton = formulario.querySelector('button[type="submit"]');
+  boton.disabled = true;
+  let enviada = false;
+  try {
+    const r = await fetch("api/presupuesto", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tienda: TIENDA, idioma,
+        nombre: datos.get("nombre").trim(), telefono: datos.get("telefono").trim(), email: datos.get("email").trim(),
+        interes: datos.get("interes"), mensaje: datos.get("mensaje").trim(),
+        mueble: actual.nombre, acabado: acabadoActual ? actual.acabados[acabadoActual].es : "", precio: precio(actual.precio),
+      }),
+    });
+    if (r.status === 404) enviada = null; // web pública sin servidor: modo demostración
+    else if (!r.ok) throw new Error();
+    else enviada = true;
+  } catch {
+    $("#form-error").textContent = t("fErrorEnvio");
+    $("#form-error").hidden = false;
+    boton.disabled = false;
+    return;
+  }
+  boton.disabled = false;
+  $("#exito").querySelector('[data-t="notaDemo"]').hidden = enviada === true;
   const nombre = datos.get("nombre").trim().split(" ")[0];
   $("#exito-texto").textContent = TEXTOS[idioma].exito(nombre);
   formulario.hidden = true;

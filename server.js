@@ -26,21 +26,23 @@ const CLAVE = ENV.GEMINI_API_KEY || "";
 const MODELO = ENV.IA_MODELO || "gemini-nano-banana-3";
 const TAMANO = ENV.IA_TAMANO || "1K";               // 1K ≈ 0,034 $ por imagen
 const MAX_DIA = Number(ENV.IA_MAX_DIA) || 30;        // límite de imágenes al día (control de gasto)
+const MAX_TOTAL = Number(ENV.IA_MAX_TOTAL) || 100;   // límite TOTAL de imágenes (freno de gasto: 100 ≈ 3 €)
 const SIMULAR = ENV.IA_SIMULAR === "1";              // modo prueba: no llama a la IA ni gasta
+const N8N_URL = ENV.N8N_PRESUPUESTO_URL || "http://localhost:5678/webhook/presupuesto-muebles";
 
 // ---------- Contador diario (para no gastar de más) ----------
 const ARCHIVO_CONTADOR = path.join(__dirname, ".contador-ia.json");
 function leerContador() {
   const hoy = new Date().toISOString().slice(0, 10);
-  try {
-    const c = JSON.parse(fs.readFileSync(ARCHIVO_CONTADOR, "utf8"));
-    if (c.dia === hoy) return c;
-  } catch {}
-  return { dia: hoy, usadas: 0 };
+  let c = {};
+  try { c = JSON.parse(fs.readFileSync(ARCHIVO_CONTADOR, "utf8")); } catch {}
+  const total = Number(c.total) || 0;
+  return c.dia === hoy ? { dia: hoy, usadas: c.usadas || 0, total } : { dia: hoy, usadas: 0, total };
 }
 function sumarUna() {
   const c = leerContador();
   c.usadas++;
+  c.total++;
   fs.writeFileSync(ARCHIVO_CONTADOR, JSON.stringify(c));
   return c;
 }
@@ -127,6 +129,26 @@ async function api(req, res, ruta) {
     res.end(JSON.stringify(datos));
   };
 
+  if (ruta === "/api/presupuesto" && req.method === "POST") {
+    const trozos = [];
+    let tamano = 0;
+    for await (const trozo of req) {
+      trozos.push(trozo);
+      tamano += trozo.length;
+      if (tamano > 20000) return responder(413, { error: "Solicitud demasiado grande." });
+    }
+    const cuerpo = Buffer.concat(trozos).toString("utf8");
+    try {
+      const r = await fetch(N8N_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: cuerpo });
+      if (!r.ok) throw new Error("n8n respondió " + r.status);
+      console.log("Presupuesto: solicitud enviada a n8n");
+      return responder(200, { ok: true });
+    } catch (e) {
+      console.error("Presupuesto: no se pudo enviar →", e.message);
+      return responder(502, { error: "No se ha podido enviar la solicitud." });
+    }
+  }
+
   if (ruta === "/api/ia/estado") {
     const c = leerContador();
     return responder(200, { activa: Boolean(CLAVE) || SIMULAR, simulada: SIMULAR && !CLAVE, quedanHoy: Math.max(0, MAX_DIA - c.usadas) });
@@ -149,8 +171,12 @@ async function api(req, res, ruta) {
   const ancho = Number(datos.ancho) || 4, alto = Number(datos.alto) || 3;
   const aspecto = aspectoMasCercano(ancho, alto);
 
-  if (leerContador().usadas >= MAX_DIA) {
+  const contador = leerContador();
+  if (contador.usadas >= MAX_DIA) {
     return responder(429, { error: "Se ha alcanzado el límite de imágenes de hoy. Vuelve a intentarlo mañana." });
+  }
+  if (contador.total >= MAX_TOTAL) {
+    return responder(429, { error: "Se ha alcanzado el límite total de imágenes de la demo." });
   }
 
   // Modo prueba: devolvemos la misma foto sin llamar a la IA (no gasta nada)
@@ -177,7 +203,7 @@ async function api(req, res, ruta) {
       imagen = await llamarIA([foto], INSTRUCCION_MEJORAR, aspecto);
     }
     const c = sumarUna();
-    console.log(`IA: imagen generada (${c.usadas}/${MAX_DIA} hoy)`);
+    console.log(`IA: imagen generada (${c.usadas}/${MAX_DIA} hoy, ${c.total}/${MAX_TOTAL} en total)`);
     responder(200, { imagen, quedanHoy: Math.max(0, MAX_DIA - c.usadas) });
   } catch (e) {
     console.error("IA: error →", e.message);
