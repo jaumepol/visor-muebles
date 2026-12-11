@@ -61,19 +61,23 @@ function instruccionColocar({ nombre, descripcion, medidas, indicaciones }) {
     : "Place it where an interior designer would really put this type of furniture in this room (next to the sofa, against a free wall, or in a logical spot related to the other furniture), never alone in the middle of a walkway or in front of a door.";
   return [
     "Image 1 is a photo of a customer's room.",
+    "Before editing, study image 1 carefully: where the light comes from (windows, lamps), its color temperature, the camera height and lens perspective, the floor material, and which objects are in the foreground.",
     `Images 2, 3 and 4 show the same furniture product from different angles: "${nombre}" — ${descripcion}`,
     "Those reference images are 3D renders: use them ONLY for the shape, proportions, design details and color. Do NOT copy their computer-graphics look (plastic shine, fake wrinkles, low-resolution textures). Render the product as the real, high-quality physical piece would look in a photograph, with natural real materials (real leather has a soft, subtle sheen; real wood has fine natural grain; real fabric has visible weave).",
     `Its real size is about ${an} cm wide, ${al} cm high and ${fo} cm deep.`,
+    "Use real-world references in the photo to get the scale right: interior doors are about 203 cm high and 80 cm wide, sofa seats are about 45 cm high, wall sockets are about 30 cm above the floor, coffee tables are about 40-45 cm high.",
     `Insert exactly this product into the room photo, standing on the floor. ${donde}`,
     "Keep its exact design, shape, colors and proportions. Scale it correctly relative to the room, the doors and the furniture around it.",
     "Match the room's perspective, lens distortion, lighting direction, color temperature, brightness, noise and sharpness so it looks like it was photographed in the room.",
     "Add a dark, soft contact shadow directly under the base or legs, a soft cast shadow consistent with the light sources, and a subtle blurred reflection if the floor is glossy.",
+    "Its base must sit exactly on the floor plane, following the same vanishing points as the floor and walls. If any object in the room is closer to the camera than the product, that object must partly cover the product (correct occlusion).",
     "Do not change anything else in the room. Do not add, remove or move any other object. Output a photorealistic photograph.",
   ].join("\n");
 }
 
 const INSTRUCCION_MEJORAR = [
-  "This photo shows a furniture piece that was added to a real room. Retouch ONLY that furniture piece so it is indistinguishable from a real photograph:",
+  "Image 1 shows a furniture piece that was added to a real room. Image 2 (if present) is the original room photo before the furniture was added, and the remaining images show the real product.",
+  "Retouch ONLY that furniture piece in image 1 so it is indistinguishable from a real photograph, keeping exactly the same position, size and design:",
   "- Darken the floor right under its base and each leg (contact occlusion) and add a soft, elongated cast shadow away from the main light source.",
   "- Add a faint, blurred reflection of the piece on the floor if the floor is glossy, like the other furniture has.",
   "- Light the side of the piece that faces the main light a little more and keep the opposite side darker.",
@@ -159,11 +163,11 @@ async function api(req, res, ruta) {
     return responder(404, { error: "No encontrado" });
   }
 
-  // Leemos la petición (máximo 12 MB)
+  // Leemos la petición (máximo 20 MB)
   let cuerpo = "";
   for await (const trozo of req) {
     cuerpo += trozo;
-    if (cuerpo.length > 12e6) return responder(413, { error: "La foto es demasiado grande." });
+    if (cuerpo.length > 20e6) return responder(413, { error: "La foto es demasiado grande." });
   }
   let datos;
   try { datos = JSON.parse(cuerpo); } catch { return responder(400, { error: "Petición no válida." }); }
@@ -202,7 +206,11 @@ async function api(req, res, ruta) {
       });
       imagen = await llamarIA([foto, ...refs], texto, aspecto);
     } else {
-      imagen = await llamarIA([foto], INSTRUCCION_MEJORAR, aspecto);
+      // Le damos también la foto original y las fotos del mueble para que no pierda detalle
+      const original = String(datos.original || "").replace(/^data:image\/\w+;base64,/, "");
+      const refs = referencias(String(datos.mueble || "").replace(/[^a-z0-9-]/g, ""));
+      const extra = (original.length > 1000 ? [original] : []).concat(refs);
+      imagen = await llamarIA([foto, ...extra], INSTRUCCION_MEJORAR, aspecto);
     }
     const c = sumarUna();
     console.log(`IA: imagen generada (${c.usadas}/${MAX_DIA} hoy, ${c.total}/${MAX_TOTAL} en total)`);

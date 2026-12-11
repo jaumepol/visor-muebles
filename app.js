@@ -544,13 +544,13 @@ function errorIA(texto) {
   $("#ia-error").hidden = !texto;
 }
 
-// Reduce la foto (máx. 1600 px) y la convierte a JPEG: pesa menos y se borran
+// Reduce la foto (máx. 2048 px) y la convierte a JPEG: pesa menos y se borran
 // los datos ocultos de la foto, como la ubicación GPS.
 function prepararFoto(archivo) {
   return new Promise((ok, mal) => {
     const img = new Image();
     img.onload = () => {
-      const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const escala = Math.min(1, 2048 / Math.max(img.width, img.height));
       const lienzo = document.createElement("canvas");
       lienzo.width = Math.round(img.width * escala);
       lienzo.height = Math.round(img.height * escala);
@@ -624,7 +624,7 @@ $("#ia-generar").addEventListener("click", () => {
 });
 
 $("#ia-mejorar").addEventListener("click", () => {
-  pedirIA("api/ia/mejorar", { foto: ia.resultado, ancho: ia.ancho, alto: ia.alto }, TEXTOS[idioma].iaMejorando);
+  pedirIA("api/ia/mejorar", { foto: ia.resultado, original: ia.foto, mueble: actual.id, ancho: ia.ancho, alto: ia.alto }, TEXTOS[idioma].iaMejorando);
 });
 
 $("#ia-antes").addEventListener("click", () => {
