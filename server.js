@@ -58,13 +58,14 @@ function instruccionColocar({ nombre, descripcion, medidas, indicaciones }) {
   const [an, al, fo] = medidas;
   const donde = indicaciones
     ? `Place it where the customer asked: "${indicaciones}". If that spot is not possible, use the most natural free area of the floor.`
-    : "Place it on the most natural free area of the floor, where a person would really put it, without blocking doors or walkways.";
+    : "Place it where an interior designer would really put this type of furniture in this room (next to the sofa, against a free wall, or in a logical spot related to the other furniture), never alone in the middle of a walkway or in front of a door.";
   return [
     "Image 1 is a photo of a customer's room.",
     `Images 2, 3 and 4 show the same furniture product from different angles: "${nombre}" — ${descripcion}`,
+    "Those reference images are 3D renders: use them ONLY for the shape, proportions, design details and color. Do NOT copy their computer-graphics look (plastic shine, fake wrinkles, low-resolution textures). Render the product as the real, high-quality physical piece would look in a photograph, with natural real materials (real leather has a soft, subtle sheen; real wood has fine natural grain; real fabric has visible weave).",
     `Its real size is about ${an} cm wide, ${al} cm high and ${fo} cm deep.`,
     `Insert exactly this product into the room photo, standing on the floor. ${donde}`,
-    "Keep its exact design, shape, materials, colors and proportions. Scale it correctly relative to the room and the furniture around it.",
+    "Keep its exact design, shape, colors and proportions. Scale it correctly relative to the room, the doors and the furniture around it.",
     "Match the room's perspective, lens distortion, lighting direction, color temperature, brightness, noise and sharpness so it looks like it was photographed in the room.",
     "Add a dark, soft contact shadow directly under the base or legs, a soft cast shadow consistent with the light sources, and a subtle blurred reflection if the floor is glossy.",
     "Do not change anything else in the room. Do not add, remove or move any other object. Output a photorealistic photograph.",
@@ -77,7 +78,8 @@ const INSTRUCCION_MEJORAR = [
   "- Add a faint, blurred reflection of the piece on the floor if the floor is glossy, like the other furniture has.",
   "- Light the side of the piece that faces the main light a little more and keep the opposite side darker.",
   "- Match its grain, noise, sharpness and color temperature to the rest of the photo.",
-  "Do not change its design or anything else in the room.",
+  "- Make its materials look like the real thing (no plastic or computer-graphics shine).",
+  "Do not change its design or anything else in the room. Keep the rest of the photo exactly identical: same sharpness, same colors and white balance, no extra blur, no yellow tint.",
 ].join("\n");
 
 // ---------- Llamada a la IA de Google (Gemini, API "Interactions") ----------
