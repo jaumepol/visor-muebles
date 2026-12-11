@@ -1,0 +1,9 @@
+{
+  "name": "visor-muebles",
+  "private": true,
+  "description": "Showroom 3D con IA",
+  "main": "server.js",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}

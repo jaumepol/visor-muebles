@@ -8,6 +8,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
+const Anthropic = require("@anthropic-ai/sdk").default;
 
 // ---------- Configuración (archivo .env) ----------
 function leerEnv() {
@@ -28,6 +29,12 @@ const TAMANO = ENV.IA_TAMANO || "1K";               // 1K ≈ 0,034 $ por imagen
 const MAX_DIA = Number(ENV.IA_MAX_DIA) || 30;        // límite de imágenes al día (control de gasto)
 const MAX_TOTAL = Number(ENV.IA_MAX_TOTAL) || 100;   // límite TOTAL de imágenes (freno de gasto: 100 ≈ 3 €)
 const SIMULAR = ENV.IA_SIMULAR === "1";              // modo prueba: no llama a la IA ni gasta
+// Revisor de calidad: Claude mira cada imagen y, si está mal, se repite (máximo IA_REINTENTOS veces)
+const CLAVE_CLAUDE = ENV.ANTHROPIC_API_KEY || "";
+const REVISAR = ENV.IA_REVISAR !== "0" && CLAVE_CLAUDE !== "";
+const REINTENTOS = Math.max(0, Math.min(2, Number(ENV.IA_REINTENTOS ?? 1) || 0));
+const NOTA_MINIMA = 7;
+const claude = REVISAR ? new Anthropic({ apiKey: CLAVE_CLAUDE }) : null;
 const N8N_URL = ENV.N8N_PRESUPUESTO_URL || "http://localhost:5678/webhook/presupuesto-muebles";
 
 // ---------- Contador diario (para no gastar de más) ----------
@@ -123,6 +130,48 @@ async function llamarIA(imagenes, texto, aspecto) {
   return img.data;
 }
 
+// ---------- Control de calidad con Claude ----------
+const ESQUEMA_REVISION = {
+  type: "object",
+  properties: {
+    puntuacion: { type: "integer", description: "Nota de 1 a 10" },
+    problemas: { type: "string", description: "Short, actionable instructions in English to fix the problems, or empty if none" },
+    resumen: { type: "string", description: "Una frase en español explicando la nota" },
+  },
+  required: ["puntuacion", "problemas", "resumen"],
+  additionalProperties: false,
+};
+
+async function revisarImagen({ original, resultado, referencia, nombre, medidas, punto }) {
+  const imagen = (data) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data } });
+  const [an, al, fo] = medidas;
+  const sitio = punto
+    ? `The customer chose a spot at about ${Math.round(punto.x * 100)}% from the left and ${Math.round(punto.y * 100)}% from the top of the photo: the product must be standing there.`
+    : "No spot was chosen: the product must be in a sensible place (not blocking a door or walkway, not floating in the middle of nowhere).";
+  const respuesta = await claude.beta.messages.create({
+    model: "claude-opus-5-5",
+    max_tokens: 4000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA_REVISION } },
+    system: "You are a strict quality inspector for a furniture store. An AI inserted a product into a customer's room photo. Judge whether the result could be shown to a customer as a believable photograph. Score 1-10. Serious problems (score 6 or less): product floating or sinking into the floor, clearly wrong size, wrong product design or color, product in the wrong spot, product overlapping or merging with other furniture, room objects added/removed/deformed, visible red circle or marks, obvious computer-graphics look. Minor issues only (score 7-10).",
+    messages: [{
+      role: "user",
+      content: [
+        { type: "text", text: "Image A: the original room photo." }, imagen(original),
+        { type: "text", text: "Image B: the AI result with the product inserted." }, imagen(resultado),
+        { type: "text", text: "Image C: the real product." }, imagen(referencia),
+        { type: "text", text: `Product: "${nombre}", about ${an} cm wide, ${al} cm high, ${fo} cm deep. ${sitio}` },
+      ],
+    }],
+  });
+  const u = respuesta.usage;
+  console.log(`Revisor: ${u.input_tokens} tokens leídos, ${u.output_tokens} escritos`);
+  if (respuesta.stop_reason === "refusal") throw new Error("el revisor no ha querido responder");
+  const bloque = respuesta.content.find((b) => b.type === "text");
+  return JSON.parse(bloque.text);
+}
+
 function referencias(id) {
   const dir = path.join(__dirname, "img", "referencias");
   return [1, 2, 3]
@@ -205,15 +254,41 @@ async function api(req, res, ruta) {
       const punto = px >= 0 && px <= 1 && py >= 0 && py <= 1 ? { x: px, y: py } : null;
       const guia = punto ? String(datos.guia || "").replace(/^data:image\/\w+;base64,/, "") : "";
       if (punto && guia.length < 1000) return responder(400, { error: "Falta la foto guía del sitio elegido." });
-      const medidas = (datos.medidas || []).slice(0, 3).map((n) => Math.max(1, Math.min(999, Math.round(Number(n) || 0))));
+      const leidas = (datos.medidas || []).slice(0, 3).map((n) => Math.max(1, Math.min(999, Math.round(Number(n) || 0))));
+      const medidas = leidas.length === 3 ? leidas : [100, 80, 80];
+      const nombre = String(datos.nombre || "").slice(0, 80);
       const texto = instruccionColocar({
-        nombre: String(datos.nombre || "").slice(0, 80),
+        nombre,
         descripcion: String(datos.descripcion || "").slice(0, 300),
-        medidas: medidas.length === 3 ? medidas : [100, 80, 80],
+        medidas,
         indicaciones: String(datos.indicaciones || "").slice(0, 200).replace(/["\n]/g, " ").trim(),
         punto: guia ? punto : null,
       });
-      imagen = await llamarIA(guia ? [foto, guia, ...refs] : [foto, ...refs], texto, aspecto);
+      const entradas = guia ? [foto, guia, ...refs] : [foto, ...refs];
+      imagen = await llamarIA(entradas, texto, aspecto);
+
+      // Control de calidad: Claude revisa; si la nota es baja, se repite diciendo qué falló
+      if (REVISAR) {
+        let mejor = { imagen, nota: 0 };
+        for (let intento = 0; intento <= REINTENTOS; intento++) {
+          let rev;
+          try {
+            rev = await revisarImagen({ original: foto, resultado: imagen, referencia: refs[0], nombre, medidas, punto: guia ? punto : null });
+          } catch (e) {
+            console.error("Revisor: no se pudo revisar →", e.message);
+            break; // si el revisor falla, enseñamos la imagen tal cual
+          }
+          console.log(`Revisor: nota ${rev.puntuacion}/10 · ${rev.resumen}`);
+          if (rev.puntuacion > mejor.nota) mejor = { imagen, nota: rev.puntuacion };
+          if (rev.puntuacion >= NOTA_MINIMA || intento === REINTENTOS) break;
+          const c = leerContador();
+          if (c.usadas + 1 >= MAX_DIA || c.total + 1 >= MAX_TOTAL) break; // no pasarse de los límites de gasto
+          sumarUna();
+          console.log("Revisor: la imagen no llega al mínimo, se repite…");
+          imagen = await llamarIA(entradas, texto + "\nA previous attempt was rejected by quality control. Fix these problems: " + rev.problemas, aspecto);
+        }
+        imagen = mejor.nota > 0 ? mejor.imagen : imagen;
+      }
     } else {
       // Le damos también la foto original y las fotos del mueble para que no pierda detalle
       const original = String(datos.original || "").replace(/^data:image\/\w+;base64,/, "");
@@ -270,4 +345,5 @@ http
   .listen(PUERTO, () => {
     console.log(`Demo lista en http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
     console.log(CLAVE ? `IA activada (${MODELO}, máx. ${MAX_DIA} imágenes/día)` : SIMULAR ? "IA en MODO PRUEBA (no gasta nada)" : "IA desactivada (falta la llave en .env)");
+    if (CLAVE) console.log(REVISAR ? `Control de calidad con Claude ACTIVADO (nota mínima ${NOTA_MINIMA}, hasta ${REINTENTOS} repetición)` : "Control de calidad desactivado (falta ANTHROPIC_API_KEY en .env)");
   });
