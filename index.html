@@ -130,6 +130,11 @@
         <li data-t="v3">Medidas, acabados y tejidos a medida</li>
       </ul>
 
+      <button class="tarjeta-ia" id="btn-ia" hidden>
+        <span class="tarjeta-ia-icono" aria-hidden="true">✦</span>
+        <span><strong data-t="iaCard">Pruébalo en tu salón con IA</strong><small data-t="iaCardSub">Sube una foto y te lo enseñamos colocado</small></span>
+      </button>
+
       <div class="acciones">
         <button class="btn btn-principal" id="btn-ar">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></svg>
@@ -209,6 +214,42 @@
       <p id="exito-texto"></p>
       <p class="nota" data-t="notaDemo">Demo: en la versión final esta solicitud llega directamente al email de la tienda.</p>
       <button class="btn btn-secundario" data-cerrar data-t="cerrar">Cerrar</button>
+    </div>
+  </dialog>
+
+  <!-- ============ VENTANA: PRUÉBALO EN TU SALÓN CON IA ============ -->
+  <dialog class="ventana ventana-ia" id="ventana-ia">
+    <button class="cerrar" data-cerrar aria-label="Cerrar">×</button>
+    <div id="ia-paso-subir">
+      <h2 data-t="iaTitulo">Pruébalo en tu salón</h2>
+      <p data-t="iaTexto">Sube una foto de tu salón y nuestra IA colocará este mueble con la luz y las sombras de tu casa.</p>
+      <p class="form-producto" id="ia-producto"></p>
+      <label class="zona-foto" id="zona-foto">
+        <input type="file" id="ia-archivo" accept="image/*">
+        <img id="ia-vista" alt="" hidden>
+        <span id="ia-zona-texto"><span class="zona-icono" aria-hidden="true">＋</span><span data-t="iaSubir">Haz o elige una foto</span></span>
+      </label>
+      <label class="campo"><span data-t="iaDonde">¿Dónde lo pondrías? (opcional)</span><input id="ia-donde" maxlength="150" data-t-placeholder="iaDondeEj"></label>
+      <label class="casilla"><input type="checkbox" id="ia-acepto"><span data-t="iaConsent">En la foto no salen personas y acepto que se procese con IA (Google) solo para generar esta imagen.</span></label>
+      <p class="error" id="ia-error" hidden></p>
+      <button class="btn btn-principal" id="ia-generar" data-t="iaGenerar">Colocar el mueble</button>
+    </div>
+    <div id="ia-paso-cargando" class="ia-cargando" hidden>
+      <div class="ia-giro" aria-hidden="true"></div>
+      <p id="ia-mensaje"></p>
+    </div>
+    <div id="ia-paso-resultado" hidden>
+      <div class="ia-resultado">
+        <img id="ia-imagen" alt="">
+        <button class="ia-antes" id="ia-antes" data-t="iaAntes">Ver antes</button>
+      </div>
+      <p class="nota" data-t="iaNota">Imagen orientativa generada por IA. Para comprobar las medidas exactas usa «Ver en mi casa».</p>
+      <p class="nota aviso-simulada" id="ia-simulada" hidden data-t="iaSimulada">Modo prueba: la IA no está conectada, se muestra tu foto original.</p>
+      <div class="ia-botones">
+        <button class="btn btn-principal" id="ia-mejorar" data-t="iaMejorar">Mejorar realismo</button>
+        <a class="btn btn-secundario" id="ia-descargar" download data-t="iaDescargar">Descargar</a>
+        <button class="btn btn-secundario" id="ia-otra" data-t="iaOtra">Probar otra foto</button>
+      </div>
     </div>
   </dialog>
 

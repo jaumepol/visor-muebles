@@ -92,6 +92,17 @@ const CATALOGO = [
 // =========================================================
 const TEXTOS = {
   es: {
+    iaCard: "Pruébalo en tu salón con IA", iaCardSub: "Sube una foto y te lo enseñamos colocado",
+    iaTitulo: "Pruébalo en tu salón", iaTexto: "Sube una foto de tu salón y nuestra IA colocará este mueble con la luz y las sombras de tu casa.",
+    iaSubir: "Haz o elige una foto", iaDonde: "¿Dónde lo pondrías? (opcional)", iaDondeEj: "Ej.: junto a la ventana, al lado del sofá",
+    iaConsent: "En la foto no salen personas y acepto que se procese con IA (Google) solo para generar esta imagen.",
+    iaGenerar: "Colocar el mueble", iaMejorar: "Mejorar realismo", iaDescargar: "Descargar", iaOtra: "Probar otra foto",
+    iaAntes: "Ver antes", iaDespues: "Ver después",
+    iaNota: "Imagen orientativa generada por IA. Para comprobar las medidas exactas usa «Ver en mi casa».",
+    iaSimulada: "Modo prueba: la IA no está conectada, se muestra tu foto original.",
+    iaFaltaFoto: "Primero elige una foto.", iaFaltaConsent: "Marca la casilla para continuar.", iaFalloRed: "No se ha podido conectar. Inténtalo de nuevo.",
+    iaCargando: ["Analizando tu salón…", "Colocando el mueble…", "Ajustando la luz y las sombras…", "Últimos retoques…"],
+    iaMejorando: ["Mejorando sombras…", "Añadiendo reflejos…", "Igualando la luz…"],
     showroom: "Showroom 3D", pedirCita: "Pedir cita", cargando: "Preparando el mueble…",
     pista: "Arrastra para girar · Rueda o pellizca para acercar",
     medidas: "Medidas", girar: "Girar", dia: "Día", calido: "Cálido", noche: "Noche",
@@ -118,6 +129,17 @@ const TEXTOS = {
     acabadoDe: "Acabado",
   },
   en: {
+    iaCard: "Try it in your room with AI", iaCardSub: "Upload a photo and we'll show it in place",
+    iaTitulo: "Try it in your room", iaTexto: "Upload a photo of your room and our AI will place this piece with your home's light and shadows.",
+    iaSubir: "Take or choose a photo", iaDonde: "Where would you put it? (optional)", iaDondeEj: "E.g. next to the window, beside the sofa",
+    iaConsent: "There are no people in the photo and I agree to it being processed by AI (Google) only to create this image.",
+    iaGenerar: "Place the piece", iaMejorar: "Improve realism", iaDescargar: "Download", iaOtra: "Try another photo",
+    iaAntes: "Show before", iaDespues: "Show after",
+    iaNota: "Illustrative AI-generated image. To check exact dimensions, use “View in my home”.",
+    iaSimulada: "Test mode: the AI is not connected, your original photo is shown.",
+    iaFaltaFoto: "Choose a photo first.", iaFaltaConsent: "Tick the box to continue.", iaFalloRed: "Could not connect. Please try again.",
+    iaCargando: ["Analysing your room…", "Placing the piece…", "Matching light and shadows…", "Final touches…"],
+    iaMejorando: ["Improving shadows…", "Adding reflections…", "Matching the light…"],
     showroom: "3D Showroom", pedirCita: "Book a visit", cargando: "Preparing your piece…",
     pista: "Drag to rotate · Scroll or pinch to zoom",
     medidas: "Dimensions", girar: "Rotate", dia: "Day", calido: "Warm", noche: "Night",
@@ -144,6 +166,17 @@ const TEXTOS = {
     acabadoDe: "Finish",
   },
   de: {
+    iaCard: "Mit KI in Ihrem Wohnzimmer testen", iaCardSub: "Foto hochladen – wir zeigen es Ihnen platziert",
+    iaTitulo: "In Ihrem Wohnzimmer testen", iaTexto: "Laden Sie ein Foto Ihres Wohnzimmers hoch und unsere KI platziert dieses Möbel mit dem Licht und den Schatten Ihres Zuhauses.",
+    iaSubir: "Foto aufnehmen oder auswählen", iaDonde: "Wo würden Sie es hinstellen? (optional)", iaDondeEj: "Z. B. neben dem Fenster, neben dem Sofa",
+    iaConsent: "Auf dem Foto sind keine Personen zu sehen und ich bin einverstanden, dass es nur für dieses Bild per KI (Google) verarbeitet wird.",
+    iaGenerar: "Möbel platzieren", iaMejorar: "Realismus verbessern", iaDescargar: "Herunterladen", iaOtra: "Anderes Foto",
+    iaAntes: "Vorher zeigen", iaDespues: "Nachher zeigen",
+    iaNota: "KI-generiertes Beispielbild. Für die genauen Maße nutzen Sie „Bei mir zu Hause ansehen“.",
+    iaSimulada: "Testmodus: Die KI ist nicht verbunden, es wird Ihr Originalfoto gezeigt.",
+    iaFaltaFoto: "Bitte zuerst ein Foto auswählen.", iaFaltaConsent: "Bitte das Kästchen ankreuzen.", iaFalloRed: "Keine Verbindung. Bitte erneut versuchen.",
+    iaCargando: ["Ihr Wohnzimmer wird analysiert…", "Das Möbel wird platziert…", "Licht und Schatten werden angepasst…", "Letzte Feinheiten…"],
+    iaMejorando: ["Schatten werden verbessert…", "Spiegelungen werden ergänzt…", "Licht wird angeglichen…"],
     showroom: "3D-Showroom", pedirCita: "Termin buchen", cargando: "Möbelstück wird geladen…",
     pista: "Ziehen zum Drehen · Scrollen oder Zoomen mit zwei Fingern",
     medidas: "Maße", girar: "Drehen", dia: "Tag", calido: "Warm", noche: "Nacht",
@@ -208,6 +241,7 @@ function aplicarIdioma() {
     const valor = t(el.dataset.t);
     if (typeof valor === "string") el.innerHTML = valor;
   });
+  document.querySelectorAll("[data-t-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.tPlaceholder)));
   document.querySelectorAll("[data-idioma]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.idioma === idioma)));
   pintarFiltros();
   pintarCatalogo();
@@ -468,6 +502,133 @@ document.querySelectorAll("dialog").forEach((d) => {
     if ((e.target === d && fuera) || e.target.closest("[data-cerrar]")) d.close();
   });
 });
+
+// ---------- Pruébalo en tu salón con IA ----------
+// La web prepara la foto y la envía a nuestro servidor (server.js),
+// que es quien habla con la IA de Google guardando la llave en secreto.
+const ia = { foto: null, ancho: 0, alto: 0, resultado: null, viendoAntes: false, temporizador: null };
+const ventanaIA = $("#ventana-ia");
+
+function pasoIA(nombre) {
+  for (const p of ["subir", "cargando", "resultado"]) $("#ia-paso-" + p).hidden = p !== nombre;
+}
+function errorIA(texto) {
+  $("#ia-error").textContent = texto;
+  $("#ia-error").hidden = !texto;
+}
+
+// Reduce la foto (máx. 1600 px) y la convierte a JPEG: pesa menos y se borran
+// los datos ocultos de la foto, como la ubicación GPS.
+function prepararFoto(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const escala = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.round(img.width * escala);
+      lienzo.height = Math.round(img.height * escala);
+      lienzo.getContext("2d").drawImage(img, 0, 0, lienzo.width, lienzo.height);
+      URL.revokeObjectURL(img.src);
+      ok({ datos: lienzo.toDataURL("image/jpeg", 0.88), ancho: lienzo.width, alto: lienzo.height });
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+$("#ia-archivo").addEventListener("change", async (e) => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  try {
+    const f = await prepararFoto(archivo);
+    Object.assign(ia, { foto: f.datos, ancho: f.ancho, alto: f.alto });
+    $("#ia-vista").src = f.datos;
+    $("#ia-vista").hidden = false;
+    $("#ia-zona-texto").hidden = true;
+    errorIA("");
+  } catch {
+    errorIA(t("iaFaltaFoto"));
+  }
+});
+
+function mensajesCarga(lista) {
+  let i = 0;
+  $("#ia-mensaje").textContent = lista[0];
+  clearInterval(ia.temporizador);
+  ia.temporizador = setInterval(() => { i = (i + 1) % lista.length; $("#ia-mensaje").textContent = lista[i]; }, 3500);
+}
+
+async function pedirIA(ruta, cuerpo, mensajes) {
+  pasoIA("cargando");
+  mensajesCarga(mensajes);
+  try {
+    const r = await fetch(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    const datos = await r.json().catch(() => ({}));
+    if (!r.ok || !datos.imagen) throw new Error(datos.error || t("iaFalloRed"));
+    ia.resultado = "data:image/jpeg;base64," + datos.imagen;
+    ia.viendoAntes = false;
+    $("#ia-imagen").src = ia.resultado;
+    $("#ia-antes").textContent = t("iaAntes");
+    $("#ia-descargar").href = ia.resultado;
+    $("#ia-descargar").download = `${actual.id}-en-mi-salon.jpg`;
+    $("#ia-simulada").hidden = !datos.simulada;
+    pasoIA("resultado");
+  } catch (e) {
+    pasoIA("subir");
+    errorIA(e.message === "Failed to fetch" ? t("iaFalloRed") : e.message);
+  } finally {
+    clearInterval(ia.temporizador);
+  }
+}
+
+$("#ia-acepto").addEventListener("change", () => errorIA(""));
+
+$("#ia-generar").addEventListener("click", () => {
+  if (!ia.foto) return errorIA(t("iaFaltaFoto"));
+  if (!$("#ia-acepto").checked) return errorIA(t("iaFaltaConsent"));
+  errorIA("");
+  const d = visor.getDimensions();
+  pedirIA("api/ia/colocar", {
+    foto: ia.foto, ancho: ia.ancho, alto: ia.alto,
+    mueble: actual.id, nombre: actual.nombre, descripcion: actual.texto.en,
+    medidas: [d.x, d.y, d.z].map((m) => Math.round(m * 100)),
+    indicaciones: $("#ia-donde").value.trim(),
+  }, TEXTOS[idioma].iaCargando);
+});
+
+$("#ia-mejorar").addEventListener("click", () => {
+  pedirIA("api/ia/mejorar", { foto: ia.resultado, ancho: ia.ancho, alto: ia.alto }, TEXTOS[idioma].iaMejorando);
+});
+
+$("#ia-antes").addEventListener("click", () => {
+  ia.viendoAntes = !ia.viendoAntes;
+  $("#ia-imagen").src = ia.viendoAntes ? ia.foto : ia.resultado;
+  $("#ia-antes").textContent = t(ia.viendoAntes ? "iaDespues" : "iaAntes");
+});
+
+$("#ia-otra").addEventListener("click", () => {
+  Object.assign(ia, { foto: null, resultado: null });
+  $("#ia-archivo").value = "";
+  $("#ia-vista").hidden = true;
+  $("#ia-zona-texto").hidden = false;
+  pasoIA("subir");
+});
+
+$("#btn-ia").addEventListener("click", () => {
+  $("#ia-producto").textContent = actual.nombre;
+  errorIA("");
+  pasoIA(ia.resultado ? "resultado" : "subir");
+  ventanaIA.showModal();
+});
+
+// Solo enseñamos el botón si el servidor tiene la IA conectada
+fetch("api/ia/estado")
+  .then((r) => (r.ok ? r.json() : null))
+  .then((estado) => { if (estado?.activa) $("#btn-ia").hidden = false; })
+  .catch(() => {});
+
+// Si se cambia de mueble, el resultado anterior ya no vale
+visor.addEventListener("load", () => { ia.resultado = null; });
 
 // ---------- Arranque ----------
 const pedido = new URLSearchParams(location.search).get("mueble");

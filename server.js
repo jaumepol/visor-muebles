@@ -1,10 +1,191 @@
-// Servidor sencillo para ver la demo en http://localhost:5174
-// Arráncalo con:  node server.js   (o haz doble clic en abrir-demo.bat)
+// =========================================================
+// Servidor de la demo: muestra la web y conecta con la IA de imágenes.
+// Arráncalo con:  node server.js   (o doble clic en abrir-demo.bat)
+//
+// La "llave" de la IA va en un archivo llamado .env (en esta misma carpeta),
+// que NUNCA se sube a GitHub. Copia .env.ejemplo, renómbralo a .env y rellénalo.
+// =========================================================
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const PUERTO = process.env.PUERTO || 5174;
+// ---------- Configuración (archivo .env) ----------
+function leerEnv() {
+  const archivo = path.join(__dirname, ".env");
+  if (!fs.existsSync(archivo)) return {};
+  const datos = {};
+  for (const linea of fs.readFileSync(archivo, "utf8").split(/\r?\n/)) {
+    const m = linea.match(/^\s*([A-Z_]+)\s*=\s*(.*?)\s*$/);
+    if (m) datos[m[1]] = m[2].replace(/^["']|["']$/g, "");
+  }
+  return datos;
+}
+const ENV = { ...leerEnv(), ...process.env };
+const PUERTO = Number(ENV.PUERTO) || 5174;
+const CLAVE = ENV.GEMINI_API_KEY || "";
+const MODELO = ENV.IA_MODELO || "gemini-nano-banana-3";
+const TAMANO = ENV.IA_TAMANO || "1K";               // 1K ≈ 0,034 $ por imagen
+const MAX_DIA = Number(ENV.IA_MAX_DIA) || 30;        // límite de imágenes al día (control de gasto)
+const SIMULAR = ENV.IA_SIMULAR === "1";              // modo prueba: no llama a la IA ni gasta
+
+// ---------- Contador diario (para no gastar de más) ----------
+const ARCHIVO_CONTADOR = path.join(__dirname, ".contador-ia.json");
+function leerContador() {
+  const hoy = new Date().toISOString().slice(0, 10);
+  try {
+    const c = JSON.parse(fs.readFileSync(ARCHIVO_CONTADOR, "utf8"));
+    if (c.dia === hoy) return c;
+  } catch {}
+  return { dia: hoy, usadas: 0 };
+}
+function sumarUna() {
+  const c = leerContador();
+  c.usadas++;
+  fs.writeFileSync(ARCHIVO_CONTADOR, JSON.stringify(c));
+  return c;
+}
+
+// ---------- Instrucciones para la IA ----------
+const ASPECTOS = { "1:1": 1, "4:3": 4 / 3, "3:4": 3 / 4, "3:2": 3 / 2, "2:3": 2 / 3, "16:9": 16 / 9, "9:16": 9 / 16, "5:4": 5 / 4, "4:5": 4 / 5 };
+function aspectoMasCercano(ancho, alto) {
+  const r = ancho / alto;
+  return Object.entries(ASPECTOS).sort((a, b) => Math.abs(a[1] - r) - Math.abs(b[1] - r))[0][0];
+}
+
+function instruccionColocar({ nombre, descripcion, medidas, indicaciones }) {
+  const [an, al, fo] = medidas;
+  const donde = indicaciones
+    ? `Place it where the customer asked: "${indicaciones}". If that spot is not possible, use the most natural free area of the floor.`
+    : "Place it on the most natural free area of the floor, where a person would really put it, without blocking doors or walkways.";
+  return [
+    "Image 1 is a photo of a customer's room.",
+    `Images 2, 3 and 4 show the same furniture product from different angles: "${nombre}" — ${descripcion}`,
+    `Its real size is about ${an} cm wide, ${al} cm high and ${fo} cm deep.`,
+    `Insert exactly this product into the room photo, standing on the floor. ${donde}`,
+    "Keep its exact design, shape, materials, colors and proportions. Scale it correctly relative to the room and the furniture around it.",
+    "Match the room's perspective, lens distortion, lighting direction, color temperature, brightness, noise and sharpness so it looks like it was photographed in the room.",
+    "Add a dark, soft contact shadow directly under the base or legs, a soft cast shadow consistent with the light sources, and a subtle blurred reflection if the floor is glossy.",
+    "Do not change anything else in the room. Do not add, remove or move any other object. Output a photorealistic photograph.",
+  ].join("\n");
+}
+
+const INSTRUCCION_MEJORAR = [
+  "This photo shows a furniture piece that was added to a real room. Retouch ONLY that furniture piece so it is indistinguishable from a real photograph:",
+  "- Darken the floor right under its base and each leg (contact occlusion) and add a soft, elongated cast shadow away from the main light source.",
+  "- Add a faint, blurred reflection of the piece on the floor if the floor is glossy, like the other furniture has.",
+  "- Light the side of the piece that faces the main light a little more and keep the opposite side darker.",
+  "- Match its grain, noise, sharpness and color temperature to the rest of the photo.",
+  "Do not change its design or anything else in the room.",
+].join("\n");
+
+// ---------- Llamada a la IA de Google (Gemini, API "Interactions") ----------
+function buscarImagen(obj) {
+  // Busca dentro de la respuesta el primer bloque {type:"image", data:"..."}
+  if (!obj || typeof obj !== "object") return null;
+  if (obj.output_image?.data) return obj.output_image;
+  if (obj.type === "image" && typeof obj.data === "string" && obj.data.length > 100) return obj;
+  for (const v of Object.values(obj)) {
+    const r = buscarImagen(v);
+    if (r) return r;
+  }
+  return null;
+}
+
+async function llamarIA(imagenes, texto, aspecto) {
+  const cuerpo = {
+    model: MODELO,
+    input: [...imagenes.map((img) => ({ type: "image", mime_type: "image/jpeg", data: img })), { type: "text", text: texto }],
+    response_format: { type: "image", mime_type: "image/jpeg", aspect_ratio: aspecto, image_size: TAMANO },
+  };
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": CLAVE, "Api-Revision": "2026-05-20" },
+    body: JSON.stringify(cuerpo),
+  });
+  const respuesta = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const msg = respuesta?.error?.message || `Error ${r.status}`;
+    throw new Error(msg);
+  }
+  const img = buscarImagen(respuesta);
+  if (!img) throw new Error("La IA no ha devuelto ninguna imagen. Prueba con otra foto o con otras indicaciones.");
+  return img.data;
+}
+
+function referencias(id) {
+  const dir = path.join(__dirname, "img", "referencias");
+  return [1, 2, 3]
+    .map((n) => path.join(dir, `${id}-${n}.jpg`))
+    .filter((f) => fs.existsSync(f))
+    .map((f) => fs.readFileSync(f).toString("base64"));
+}
+
+// ---------- API de la web ----------
+async function api(req, res, ruta) {
+  const responder = (codigo, datos) => {
+    res.writeHead(codigo, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify(datos));
+  };
+
+  if (ruta === "/api/ia/estado") {
+    const c = leerContador();
+    return responder(200, { activa: Boolean(CLAVE) || SIMULAR, simulada: SIMULAR && !CLAVE, quedanHoy: Math.max(0, MAX_DIA - c.usadas) });
+  }
+  if (req.method !== "POST" || !["/api/ia/colocar", "/api/ia/mejorar"].includes(ruta)) {
+    return responder(404, { error: "No encontrado" });
+  }
+
+  // Leemos la petición (máximo 12 MB)
+  let cuerpo = "";
+  for await (const trozo of req) {
+    cuerpo += trozo;
+    if (cuerpo.length > 12e6) return responder(413, { error: "La foto es demasiado grande." });
+  }
+  let datos;
+  try { datos = JSON.parse(cuerpo); } catch { return responder(400, { error: "Petición no válida." }); }
+
+  const foto = String(datos.foto || "").replace(/^data:image\/\w+;base64,/, "");
+  if (foto.length < 1000) return responder(400, { error: "Falta la foto." });
+  const ancho = Number(datos.ancho) || 4, alto = Number(datos.alto) || 3;
+  const aspecto = aspectoMasCercano(ancho, alto);
+
+  if (leerContador().usadas >= MAX_DIA) {
+    return responder(429, { error: "Se ha alcanzado el límite de imágenes de hoy. Vuelve a intentarlo mañana." });
+  }
+
+  // Modo prueba: devolvemos la misma foto sin llamar a la IA (no gasta nada)
+  if (SIMULAR && !CLAVE) {
+    await new Promise((r) => setTimeout(r, 2500));
+    return responder(200, { imagen: foto, simulada: true });
+  }
+  if (!CLAVE) return responder(503, { error: "La IA no está configurada (falta GEMINI_API_KEY en el archivo .env)." });
+
+  try {
+    let imagen;
+    if (ruta === "/api/ia/colocar") {
+      const refs = referencias(String(datos.mueble || "").replace(/[^a-z0-9-]/g, ""));
+      if (refs.length === 0) return responder(400, { error: "Mueble desconocido." });
+      const medidas = (datos.medidas || []).slice(0, 3).map((n) => Math.max(1, Math.min(999, Math.round(Number(n) || 0))));
+      const texto = instruccionColocar({
+        nombre: String(datos.nombre || "").slice(0, 80),
+        descripcion: String(datos.descripcion || "").slice(0, 300),
+        medidas: medidas.length === 3 ? medidas : [100, 80, 80],
+        indicaciones: String(datos.indicaciones || "").slice(0, 200).replace(/["\n]/g, " ").trim(),
+      });
+      imagen = await llamarIA([foto, ...refs], texto, aspecto);
+    } else {
+      imagen = await llamarIA([foto], INSTRUCCION_MEJORAR, aspecto);
+    }
+    const c = sumarUna();
+    console.log(`IA: imagen generada (${c.usadas}/${MAX_DIA} hoy)`);
+    responder(200, { imagen, quedanHoy: Math.max(0, MAX_DIA - c.usadas) });
+  } catch (e) {
+    console.error("IA: error →", e.message);
+    responder(502, { error: "La IA no ha podido generar la imagen: " + e.message });
+  }
+}
+
+// ---------- Archivos de la web ----------
 const TIPOS = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -22,8 +203,13 @@ const TIPOS = {
 http
   .createServer((req, res) => {
     const ruta = decodeURIComponent(req.url.split("?")[0]);
+    if (ruta.startsWith("/api/")) {
+      api(req, res, ruta).catch((e) => { res.writeHead(500).end(); console.error(e); });
+      return;
+    }
     const archivo = path.join(__dirname, ruta === "/" ? "index.html" : ruta);
-    if (!archivo.startsWith(__dirname)) {
+    // Nunca servimos archivos ocultos (.env, .git, contador…)
+    if (!archivo.startsWith(__dirname) || ruta.split("/").some((p) => p.startsWith("."))) {
       res.writeHead(403).end();
       return;
     }
@@ -36,4 +222,7 @@ http
       res.end(datos);
     });
   })
-  .listen(PUERTO, () => console.log(`Demo lista en http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`));
+  .listen(PUERTO, () => {
+    console.log(`Demo lista en http://localhost:${PUERTO}  (cierra esta ventana para apagarla)`);
+    console.log(CLAVE ? `IA activada (${MODELO}, máx. ${MAX_DIA} imágenes/día)` : SIMULAR ? "IA en MODO PRUEBA (no gasta nada)" : "IA desactivada (falta la llave en .env)");
+  });
