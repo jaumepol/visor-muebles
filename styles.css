@@ -414,3 +414,20 @@ model-viewer {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Versiones de la imagen de IA */
+.ia-aviso {
+  position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%);
+  background: #2f7d4f; color: #fff; padding: .45rem 1rem; border-radius: 999px;
+  font-size: .9rem; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  animation: ia-aparece .35s ease-out;
+}
+@keyframes ia-aparece { from { opacity: 0; transform: translate(-50%, 8px); } }
+.ia-versiones { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: .6rem; font-weight: 600; }
+.ia-flecha {
+  width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid currentColor;
+  background: transparent; font-size: 1.4rem; line-height: 1; cursor: pointer; color: inherit;
+}
+.ia-flecha:disabled { opacity: .3; cursor: default; }
+.ia-aviso.error { background: #b3261e; white-space: normal; width: max-content; max-width: 90%; text-align: center; }
+.ia-botones #ia-version { grid-column: 1 / -1; width: 100%; }

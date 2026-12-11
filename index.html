@@ -242,11 +242,17 @@
       <div class="ia-resultado">
         <img id="ia-imagen" alt="">
         <button class="ia-antes" id="ia-antes" data-t="iaAntes">Ver antes</button>
+        <span class="ia-aviso" id="ia-aviso" hidden></span>
+      </div>
+      <div class="ia-versiones" id="ia-versiones" hidden>
+        <button class="ia-flecha" id="ia-anterior" aria-label="Anterior">‹</button>
+        <span id="ia-contador"></span>
+        <button class="ia-flecha" id="ia-siguiente" aria-label="Siguiente">›</button>
       </div>
       <p class="nota" data-t="iaNota">Imagen orientativa generada por IA. Para comprobar las medidas exactas usa «Ver en mi casa».</p>
       <p class="nota aviso-simulada" id="ia-simulada" hidden data-t="iaSimulada">Modo prueba: la IA no está conectada, se muestra tu foto original.</p>
       <div class="ia-botones">
-        <button class="btn btn-principal" id="ia-mejorar" data-t="iaMejorar">Mejorar realismo</button>
+        <button class="btn btn-principal" id="ia-version" data-t="iaVersion">Generar otra versión</button>
         <a class="btn btn-secundario" id="ia-descargar" download data-t="iaDescargar">Descargar</a>
         <button class="btn btn-secundario" id="ia-otra" data-t="iaOtra">Probar otra foto</button>
       </div>
